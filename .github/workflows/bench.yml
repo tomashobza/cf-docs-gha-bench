@@ -22,3 +22,6 @@ jobs:
         run: |
           S=$(date +%s); pnpm run build:parallel > build.log 2>&1; echo == build exit $? secs $(( $(date +%s)-S ))
           grep -E '^[0-9:]+ .*(\[build\]|Completed|completed|pages|generating|building|prerender|assets)' build.log | tail -60
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: build-log, path: build.log }
