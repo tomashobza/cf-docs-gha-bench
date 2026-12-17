@@ -1,0 +1,24 @@
+name: bench
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: cloudflare/cloudflare-docs, ref: 82f84210f23c327a21ba65381ef6a61d05e8ab36, fetch-depth: 1 }
+      - uses: pnpm/action-setup@v4
+        with: { version: 11.28.2 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24.x, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: probe
+        run: |
+          echo == nproc $(nproc); grep -m1 'model name' /proc/cpuinfo; free -g
+          node -e 'let t=Date.now(),x=0;for(let i=0;i<3e9;i++)x+=i;console.log("1-core loop ms",Date.now()-t)'
+          dd if=/dev/zero of=dd bs=1M count=1024 conv=fsync 2>&1 | tail -1; rm -f dd
+          S=$(date +%s%N); find node_modules -type f | head -200000 | xargs cat > /dev/null 2>&1; echo read-node_modules ms $(( ($(date +%s%N)-S)/1000000 )); du -sh node_modules . | cat
+      - name: build
+        env: { NODE_OPTIONS: "--max-old-space-size=8192", DEPLOYMENT_ENV: preview }
+        run: |
+          S=$(date +%s); pnpm run build:parallel > build.log 2>&1; echo == build exit $? secs $(( $(date +%s)-S ))
+          grep -E '^[0-9:]+ .*(\[build\]|Completed|completed|pages|generating|building|prerender|assets)' build.log | tail -60
