@@ -13,7 +13,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: probe
         run: |
-          echo == nproc $(nproc); grep -m1 'model name' /proc/cpuinfo; free -g
+          echo == nproc $(nproc); grep -m1 'model name' /proc/cpuinfo; free -g; cat /proc/loadavg
           node -e 'let t=Date.now(),x=0;for(let i=0;i<3e9;i++)x+=i;console.log("1-core loop ms",Date.now()-t)'
           dd if=/dev/zero of=dd bs=1M count=1024 conv=fsync 2>&1 | tail -1; rm -f dd
           S=$(date +%s%N); find node_modules -type f | head -200000 | xargs cat > /dev/null 2>&1; echo read-node_modules ms $(( ($(date +%s%N)-S)/1000000 )); du -sh node_modules . | cat
